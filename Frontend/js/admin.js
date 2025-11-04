@@ -1,5 +1,4 @@
-// Fix the import path to be relative to js folder
-import { API_BASE, getToken, isLoggedIn, redirectToLogin } from './main.js'; // Use root path
+import { API_BASE, getToken, isLoggedIn, redirectToLogin } from '/js/main.js'; // Correct path
 
 console.log('admin.js loaded', { token: getToken(), loggedIn: isLoggedIn() });
 
@@ -32,21 +31,18 @@ function authFetch(path, opts = {}){
   return fetch(`${API_BASE}${path}`, opts)
     .then(async res => {
         if (!res.ok) {
-            // Try to parse error message from server, fallback to status text
             const errData = await res.json().catch(() => ({ message: `HTTP error! status: ${res.status}` }));
             console.error(`authFetch Error (${res.status}) for ${path}:`, errData.message);
-            throw new Error(errData.message); // Throw error with message from server
+            throw new Error(errData.message);
         }
-         // Check for empty response body before parsing JSON
         const contentType = res.headers.get("content-type");
-        if (contentType && contentType.indexOf("application/json") !== -1 && res.status !== 204) { // 204 No Content
+        if (contentType && contentType.indexOf("application/json") !== -1 && res.status !== 204) {
              return res.json();
         }
-        return null; // Return null for non-JSON or empty responses (like DELETE success)
+        return null;
     })
-    .catch(networkError => { // Catch network errors (fetch itself failed)
+    .catch(networkError => {
         console.error(`authFetch: Network error for ${path}:`, networkError);
-        // Rethrow a clearer error for UI display
         throw new Error(`Network error: Could not connect to the server. (${networkError.message})`);
     });
 }
@@ -56,8 +52,8 @@ function authFetch(path, opts = {}){
 function normalizeClass(c) {
   const flight = c.Flight || {};
   const flightNum = flight.flightNumber || "Unknown";
-  const origin = flight.Origin?.city || "?";
-  const dest = flight.Destination?.city || "?";
+  const origin = flight.Origin?.city || "N/A"; // Changed ? to N/A
+  const dest = flight.Destination?.city || "N/A"; // Changed ? to N/A
   return {
     id: c.id ?? null,
     name: c.classType ?? "Unnamed Class",
@@ -74,9 +70,9 @@ function normalizeTicket(t) {
   const user = booking.User || {};
   const flight = t.Flight || {};
   const cls = t.Class || {};
-  const originCity = flight.Origin?.city ?? "?";
-  const destCity = flight.Destination?.city ?? "?";
-  const airlineName = flight.Airline?.name ?? "?";
+  const originCity = flight.Origin?.city ?? "N/A"; // Changed ? to N/A
+  const destCity = flight.Destination?.city ?? "N/A"; // Changed ? to N/A
+  const airlineName = flight.Airline?.name ?? "N/A"; // Changed ? to N/A
   return {
     id: t.ticket_id,
     pnr: booking.pnr_no ?? '—',
@@ -88,16 +84,29 @@ function normalizeTicket(t) {
     route: `${originCity} → ${destCity}`,
     classType: cls.classType ?? 'N/A',
     travelDate: t.travel_date ? new Date(t.travel_date).toLocaleString() : 'N/A',
-    bookedBy: user.name ?? 'N/A' // User who made the booking
+    bookedBy: user.name ?? 'N/A'
   };
 }
+// REPLACE the existing displayReport function in admin.js
 
 /* ---------- Report Display ---------- */
 function displayReport(data) {
   const container = el("reports-result");
   if (!container) return;
   const user = data.user || {};
-  const tickets = data.bookings || []; // Backend sends tickets under 'bookings' key
+  const tickets = data.bookings || [];
+  const assignedFlights = data.assignedFlights || []; // Get assigned flights
+
+  // --- UPDATED LOGIC ---
+  // Conditionally show ticket or flight counts based on role
+  let statsHtml = '';
+  if (user.role === 'pilot') {
+    statsHtml = `<p><strong>Total Flights Assigned:</strong> ${assignedFlights.length}</p>`;
+  } else {
+    // For users and admins, show ticket count
+    statsHtml = `<p><strong>Total Tickets Found:</strong> ${data.totalBookings}</p>`;
+  }
+  // --- END UPDATED LOGIC ---
 
   let html = `
     <div class="report-user-card card">
@@ -106,17 +115,16 @@ function displayReport(data) {
       <p><strong>Name:</strong> ${escapeHtml(user.name)}</p>
       <p><strong>Email:</strong> ${escapeHtml(user.email)}</p>
       <p><strong>Role:</strong> ${escapeHtml(user.role)}</p>
-      <p><strong>Total Tickets Found:</strong> ${data.totalBookings}</p>
+      ${statsHtml}
     </div>
   `;
 
   if (tickets.length > 0) {
     html += `<h3>Booked Tickets (${tickets.length})</h3>`;
     tickets.forEach(ticketData => {
-      const t = normalizeTicket(ticketData); // Use existing normalizer
+      const t = normalizeTicket(ticketData);
       html += `
         <div class="ticket-card status-${escapeHtml(t.status.toLowerCase())}">
-        
           <div class="ticket-header">
             <div><small>PNR</small><strong>${escapeHtml(t.pnr)}</strong></div>
             <div class="ticket-status">${escapeHtml(t.status)}</div>
@@ -132,21 +140,16 @@ function displayReport(data) {
           </div>
         </div>`;
     });
-  } else {
-    // Only add this message if there were no assigned flights either (for pilots)
-    if (!data.assignedFlights || data.assignedFlights.length === 0) {
-        html += `<div class="card info-box">No activity found for this user.</div>`;
-    }
   }
 
-  // Add Pilot Assigned Flights section if applicable
-  if (data.assignedFlights && data.assignedFlights.length > 0) {
-      html += `<h3>Assigned Flights (${data.assignedFlights.length})</h3>`;
-      data.assignedFlights.forEach(flight => {
-          const originCity = flight.Origin?.city ?? "?";
-          const destCity = flight.Destination?.city ?? "?";
-          const airlineName = flight.Airline?.name ?? "?";
-          const flightNum = flight.flightNumber ?? "?";
+  // Show assigned flights (this part was already correct)
+  if (assignedFlights.length > 0) {
+      html += `<h3>Assigned Flights (${assignedFlights.length})</h3>`;
+      assignedFlights.forEach(flight => {
+          const originCity = flight.Origin?.city ?? "N/A";
+          const destCity = flight.Destination?.city ?? "N/A";
+          const airlineName = flight.Airline?.name ?? "N/A";
+          const flightNum = flight.flightNumber ?? "N/A";
           const depTime = flight.departureTime ? new Date(flight.departureTime).toLocaleString() : 'N/A';
           html += `
               <div class="list-item-card">
@@ -155,31 +158,27 @@ function displayReport(data) {
                       <div class="flight-sub">${escapeHtml(originCity)} → ${escapeHtml(destCity)}</div>
                       <div class="flight-sub">Departure: ${escapeHtml(depTime)}</div>
                   </div>
-                  {/* No actions needed in report view */}
               </div>`;
       });
+  }
+  
+  // Show 'No activity' message only if both lists are empty
+  if (tickets.length === 0 && assignedFlights.length === 0) {
+     html += `<div class="card info-box">No activity found for this user.</div>`;
   }
 
   container.innerHTML = html;
 }
-
 /* ---------- loaders ---------- */
 async function loadUsers(){
   const container = el('users-list'); if(!container) return;
-  container.innerHTML = '<div class="card info-box">Loading users...</div>'; // Better loading state
-  // setMessage('Loading users…'); // Message area is separate
+  container.innerHTML = '<div class="card info-box">Loading users...</div>';
   console.log("loadUsers: Starting function...");
-
   try {
     console.log("loadUsers: Attempting to fetch /api/users...");
-    // Fetch needs await
-    const users = await authFetch('/users'); // authFetch returns parsed JSON or throws
+    const users = await authFetch('/users');
     console.log("loadUsers: Fetched users:", users);
-
-    // No need to parse JSON again or check status here, authFetch handles it
-
-    // const users = Array.isArray(data) ? data : (data.data || data.users || []);
-    setMessage(`Users loaded: ${users.length}`, false); // Use success state
+    setMessage(`Users loaded: ${users.length}`, false);
 
     container.innerHTML = users.length ? users.map(u => `
     <div class="list-item-card">
@@ -190,11 +189,8 @@ async function loadUsers(){
       <div class="actions">
         <button class="btn danger delete-user" data-id="${escapeHtml(u.id)}">Remove</button>
       </div>
-    </div>`).join('') : '<div class="card info-box">No users found.</div>'; // Info state
-
-    // wireUserDelete(); // Wire-up is now done once in DOMContentLoaded
+    </div>`).join('') : '<div class="card info-box">No users found.</div>';
     console.log("loadUsers: Successfully rendered users.");
-
   } catch (err) {
     console.error('loadUsers: CATCH block error:', err);
     container.innerHTML = `<div class="card error-box">Error loading users: ${escapeHtml(err.message)}</div>`;
@@ -207,7 +203,7 @@ async function loadAirlines(){
   if(!container) return;
   container.innerHTML = '<div class="card info-box">Loading airlines…</div>';
   try {
-    const items = await authFetch('/airlines'); // authFetch handles errors and JSON
+    const items = await authFetch('/airlines');
     container.innerHTML = items.length ? items.map(a =>
       `<div class="list-item-card">
         <div>
@@ -219,7 +215,6 @@ async function loadAirlines(){
         </div>
       </div>`
     ).join('') : '<div class="card info-box">No airlines found.</div>';
-    // wireAirlineDelete(); // Moved to init
   } catch (err){
     console.error('loadAirlines error', err);
     setMessage(`Error loading airlines: ${err.message}`, true);
@@ -232,12 +227,12 @@ async function loadFlightOptions() {
   if (!sel) return;
   sel.innerHTML = '<option value="">Loading flights…</option>';
   try {
-    const items = await authFetch("/flights"); // authFetch handles errors/JSON
+    const items = await authFetch("/flights");
     sel.innerHTML = items.length
       ? items
           .map((f) => {
-            const originCity = f.Origin?.city ?? "?";
-            const destCity = f.Destination?.city ?? "?";
+            const originCity = f.Origin?.city ?? "N/A";
+            const destCity = f.Destination?.city ?? "N/A";
             return `<option value="${escapeHtml(f.id ?? "")}">
               ${escapeHtml(f.flightNumber ?? "-")} (${escapeHtml(originCity)} → ${escapeHtml(destCity)})
             </option>`;
@@ -257,12 +252,13 @@ async function loadClasses(){
   const container = el('classes-list'); if(!container) return;
   container.innerHTML = '<div class="card info-box">Loading classes…</div>';
   try {
-    const items = await authFetch('/classes'); // authFetch handles errors/JSON
+    const items = await authFetch('/classes');
     const normalized = items.map(normalizeClass);
     container.innerHTML = normalized.length ? normalized.map(c =>
     `<div class="list-item-card">
       <div>
-        <strong>${escapeHtml(c.name)}</strong> (${escapeHtml(c.id)}) — $${escapeHtml(String(c.price))}
+        
+        <strong>${escapeHtml(c.name)}</strong> (${escapeHtml(c.id)}) — ₹${escapeHtml(String(c.price))}
          <div class="flight-sub">Seats: ${escapeHtml(c.total_seats)}</div>
         <div class="flight-sub">${escapeHtml(c.flightInfo)}</div>
       </div>
@@ -271,7 +267,6 @@ async function loadClasses(){
       </div>
     </div>`
     ).join('') : '<div class="card info-box">No classes found.</div>';
-    // wireClassDelete(); // Moved to init
   } catch (err){
     console.error('loadClasses error', err);
     setMessage(`Error loading classes: ${err.message}`, true);
@@ -279,6 +274,8 @@ async function loadClasses(){
    }
 }
 
+
+// --- THIS IS THE loadFlights FUNCTION YOU PROVIDED ---
 async function loadFlights() {
   const container = el("flights-list");
   if (!container) return;
@@ -293,8 +290,8 @@ async function loadFlights() {
     }
 
     container.innerHTML = items.map((f) => {
-        const originCity = f.Origin?.city ?? "?";
-        const destCity = f.Destination?.city ?? "?";
+        const originCity = f.Origin?.city ?? "N/A";
+        const destCity = f.Destination?.city ?? "N/A";
         const airlineName = f.Airline?.name ?? "-";
         const flightNum = f.flightNumber ?? "-";
         const price = f.price ?? "";
@@ -309,13 +306,13 @@ async function loadFlights() {
                 <div>
                   <div class="flight-title">${escapeHtml(airlineName)} • ${escapeHtml(flightNum)} (${escapeHtml(f.id)})</div>
                   <div class="flight-sub">${escapeHtml(originCity)} → ${escapeHtml(destCity)}</div>
-                  <div class="flight-sub">Base Price: $${escapeHtml(String(price))}</div>
+                  <div class="flight-sub">Base Price: ₹${escapeHtml(String(price))}</div>
                   <div class="flight-sub" style="margin-top: 5px;">
                     Currently Assigned Pilot: <strong id="current-pilot-${f.id}">${currentPilot ? escapeHtml(currentPilot.name) : 'None'}</strong>
                   </div>
                 </div>
               </div>
-            
+              
               <div class="actions form-row" style="min-width: 300px;">
                  <select id="${pilotDropdownId}" name="pilotId" class="pilot-assign-select" style="flex-grow: 2;">
                     <option value="">Loading pilots...</option> {/* Initial state */}
@@ -329,22 +326,21 @@ async function loadFlights() {
             </div>`;
         }).join("");
 
-    // wireFlightDelete(); // Moved to init
-    // wireAssignPilot(); // Moved to init using event delegation
-
   } catch (err) {
     console.error("loadFlights error:", err);
     setMessage(`Error loading flights: ${err.message}`, true);
     if(container) container.innerHTML = `<div class="card error-box">Error: ${escapeHtml(err.message)}</div>`;
   }
 }
+// --- END loadFlights ---
+
 
 async function loadTickets() {
   const container = el("tickets-list");
   if (!container) return;
   container.innerHTML = '<div class="card info-box">Loading tickets…</div>';
   try {
-    const items = await authFetch("/tickets"); // Admin route, authFetch handles errors/JSON
+    const items = await authFetch("/tickets");
     const normalized = items.map(normalizeTicket);
 
     container.innerHTML = normalized.length
@@ -375,8 +371,6 @@ async function loadTickets() {
           )
           .join("")
       : '<div class="card info-box">No tickets found.</div>';
-
-      // wireTicketDelete(); // Moved to init
   } catch (err) {
     console.error("loadTickets error", err);
      setMessage(`Error loading tickets: ${err.message}`, true);
@@ -389,14 +383,14 @@ async function loadAirports() {
   if (!container) return;
   container.innerHTML = '<div class="card info-box">Loading airports…</div>';
   try {
-    const items = await authFetch("/airports"); // authFetch handles errors/JSON
+    const items = await authFetch("/airports");
     container.innerHTML = items.length
       ? items
           .map(
             (a) =>
               `<div class="list-item-card">
                 <div>
-                  <strong>${escapeHtml(a.city)} (${escapeHtml(a.airport_code)})</strong> (${escapeHtml(a.id)}) 
+                  <strong>${escapeHtml(a.city)} (${escapeHtml(a.airport_code)})</strong>
                   <div class="flight-sub">${escapeHtml(a.name)}, ${escapeHtml(a.country)}</div>
                 </div>
                 <div class="actions">
@@ -406,8 +400,6 @@ async function loadAirports() {
           )
           .join("")
       : '<div class="card info-box">No airports added yet.</div>';
-
-      // wireAirportDelete(); // Moved to init
   } catch (err) {
     console.error("loadAirports error", err);
     setMessage(`Error loading airports: ${err.message}`, true);
@@ -418,14 +410,11 @@ async function loadAirports() {
 async function loadAirportOptions() {
   const originSel = el("flight-origin-select");
   const destSel = el("flight-destination-select");
-  // Only load if both selects exist (i.e., on Flights tab)
   if (!originSel || !destSel) return;
-
   originSel.innerHTML = '<option value="">Loading...</option>';
   destSel.innerHTML = '<option value="">Loading...</option>';
-
   try {
-    const items = await authFetch("/airports"); // authFetch handles errors/JSON
+    const items = await authFetch("/airports");
     const optionsHtml = items.length
       ? items
           .map(
@@ -451,7 +440,7 @@ async function loadAirlineOptions(){
   const sel = el('airline-select'); if(!sel) return;
   sel.innerHTML = '<option value="">Loading…</option>';
   try {
-    const items = await authFetch('/airlines'); // authFetch handles errors/JSON
+    const items = await authFetch('/airlines');
     sel.innerHTML = items.length ? items.map(a => `<option value="${escapeHtml(a.id ?? '')}">${escapeHtml(a.name)}</option>`).join('') : '<option value="">No airlines found</option>';
     sel.insertAdjacentHTML("afterbegin", '<option value="">-- Select Airline --</option>');
     sel.value = "";
@@ -462,74 +451,84 @@ async function loadAirlineOptions(){
   }
 }
 
+/* ---------- Function to load pilots into dropdowns ---------- */
+async function loadPilotsDropdown(selectElementId, selectedPilotId = null) {
+    const selectEl = document.getElementById(selectElementId);
+    if (!selectEl) {
+        console.warn(`Pilot select element #${selectElementId} not found.`);
+        return;
+    }
+    selectEl.disabled = true;
+    selectEl.innerHTML = '<option value="">Loading pilots...</option>';
+    try {
+        const pilots = await authFetch('/users?role=pilot');
+        if (pilots.length === 0) {
+            selectEl.innerHTML = '<option value="">No pilots found</option>';
+            return;
+        }
+        const optionsHtml = pilots.map(pilot =>
+            `<option value="${escapeHtml(pilot.id)}" ${pilot.id === selectedPilotId ? 'selected' : ''}>
+                ${escapeHtml(pilot.name)} (${escapeHtml(pilot.email)})
+            </option>`
+        ).join('');
+        selectEl.innerHTML = `<option value="">-- Assign Pilot --</option>${optionsHtml}`;
+        selectEl.disabled = false;
+    } catch (err) {
+        console.error("loadPilotsDropdown error:", err);
+        selectEl.innerHTML = '<option value="">Error loading pilots</option>';
+        setMessage(`Error loading pilots: ${err.message}`, true);
+    }
+}
+
 
 /* ---------- Delete Button Wire-up Functions ---------- */
-// Generic delete helper
 async function handleDelete(e, entityName, loadFunction) {
-    // Prevent default if triggered by a form element inside the list item
     e.preventDefault();
-    if (!confirm(`Are you sure you want to delete this ${entityName}? This action might be irreversible.`)) return; // Added warning
+    if (!confirm(`Are you sure you want to delete this ${entityName}? This action might be irreversible.`)) return;
 
-    const btn = e.target.closest('button'); // Ensure we get the button element
-    if (!btn) return; // Exit if the click wasn't on a button
-
+    const btn = e.target.closest('button');
+    if (!btn) return;
     const id = btn.dataset.id;
     if (!id) {
         console.error(`Delete button for ${entityName} is missing data-id attribute.`);
         setMessage(`Cannot delete ${entityName}: Missing ID.`, true);
         return;
     }
-
     const originalText = btn.textContent;
     btn.disabled = true;
     btn.textContent = 'Deleting...';
-    setMessage(`Deleting ${entityName}...`, false); // Use info style if available
+    setMessage(`Deleting ${entityName}...`, false);
 
     try {
-        // Construct URL carefully, airport uses code, others use ID
-        // Note: Backend Airport route expects code, not id
-        const urlId = entityName === 'airport' ? id : id; // Use the id from data-id
+        const urlId = id; // Use the id from data-id (airport code is also stored in 'id')
         const url = `/${entityName}s/${urlId}`;
-
-        console.log(`Attempting DELETE ${url}`); // Log the request URL
-
-        await authFetch(url, { method: "DELETE" }); // authFetch handles response check and parsing
-
-        setMessage(`${entityName.charAt(0).toUpperCase() + entityName.slice(1)} removed successfully.`, false); // Success state
-        if (loadFunction) loadFunction(); // Refresh the list
-
-        // Refresh relevant dropdowns if needed
+        console.log(`Attempting DELETE ${url}`);
+        await authFetch(url, { method: "DELETE" });
+        setMessage(`${entityName.charAt(0).toUpperCase() + entityName.slice(1)} removed successfully.`, false);
+        if (loadFunction) loadFunction();
         if (entityName === 'airline') { loadAirlineOptions(); loadFlightOptions(); }
         if (entityName === 'airport') { loadAirportOptions(); loadFlightOptions(); }
-        if (entityName === 'flight') { loadFlightOptions(); loadClasses(); } // Refresh classes if flight deleted
-        if (entityName === 'class') { loadClasses(); } // Refresh only classes
-        // No dropdowns depend directly on users or tickets
-
+        if (entityName === 'flight') { loadFlightOptions(); loadClasses(); }
+        if (entityName === 'class') { loadClasses(); }
     } catch (err) {
         console.error(`Failed to delete ${entityName}:`, err);
-        setMessage(`Failed to delete ${entityName}: ${err.message}`, true); // Error state
+        setMessage(`Failed to delete ${entityName}: ${err.message}`, true);
     } finally {
-        // Ensure button is re-enabled even if it was removed from DOM during refresh
-        const potentiallyNewBtn = document.querySelector(`[data-id="${id}"].delete-${entityName}`);
-        if(potentiallyNewBtn) {
-            potentiallyNewBtn.disabled = false;
-            potentiallyNewBtn.textContent = originalText;
-        } else if (btn) { // Fallback to original button if still exists
-             btn.disabled = false;
-             btn.textContent = originalText;
+        // Button might be gone, so check if it exists
+        const stillExistsBtn = document.querySelector(`button[data-id="${id}"].delete-${entityName}`);
+        if (stillExistsBtn) {
+            stillExistsBtn.disabled = false;
+            stillExistsBtn.textContent = originalText;
         }
     }
 }
 
-
-// --- Use Event Delegation for Delete Buttons ---
 function wireDeleteButtons() {
     const panels = document.querySelectorAll('.panel');
     panels.forEach(panel => {
         panel.addEventListener('click', (e) => {
-            const button = e.target.closest('button'); // Find the closest button clicked
+            const button = e.target.closest('button');
             if (!button) return;
-
             if (button.classList.contains('delete-user')) handleDelete(e, 'user', loadUsers);
             else if (button.classList.contains('delete-airline')) handleDelete(e, 'airline', loadAirlines);
             else if (button.classList.contains('delete-airport')) handleDelete(e, 'airport', loadAirports);
@@ -545,25 +544,19 @@ function wireDeleteButtons() {
 async function loadReportOptions(role = 'user') {
   const nameSelect = el('report-name-select');
   if (!nameSelect) return;
-
   nameSelect.disabled = true;
   nameSelect.innerHTML = `<option value="">Loading ${role}s...</option>`;
-
   try {
-    const users = await authFetch(`/users?role=${role}`); // authFetch handles errors/JSON
-
+    const users = await authFetch(`/users?role=${role}`);
     if (users.length === 0) {
       nameSelect.innerHTML = `<option value="">-- No ${role}s found --</option>`;
-      return; // Keep disabled
+      return;
     }
-
     nameSelect.innerHTML = users.map(user =>
       `<option value="${escapeHtml(user.id)}">${escapeHtml(user.name)} (${escapeHtml(user.email)})</option>`
     ).join('');
-
     nameSelect.insertAdjacentHTML('afterbegin', `<option value="">-- Select a ${role} --</option>`);
-    nameSelect.value = ''; // Reset selection
-
+    nameSelect.value = '';
   } catch (err) {
     console.error('loadReportOptions error:', err);
     nameSelect.innerHTML = `<option value="">Error loading</option>`;
@@ -574,16 +567,13 @@ async function loadReportOptions(role = 'user') {
 }
 
 // --- Wire Assign Pilot Buttons ---
-// Uses event delegation
 function wireAssignPilot() {
     const flightsList = el('flights-list');
     if (!flightsList) return;
-
     flightsList.addEventListener('click', async (e) => {
-        const btn = e.target.closest('.assign-pilot-btn'); // Get button if clicked
-        if (!btn) return; // Exit if click wasn't on or inside an assign button
-
-        e.preventDefault(); // Prevent potential form submission if nested
+        const btn = e.target.closest('.assign-pilot-btn');
+        if (!btn) return;
+        e.preventDefault();
 
         const flightId = btn.dataset.flightId;
         const selectId = btn.dataset.selectId;
@@ -603,42 +593,32 @@ function wireAssignPilot() {
         const originalText = btn.textContent;
         btn.disabled = true;
         btn.textContent = 'Assigning...';
-        setMessage('Assigning pilot...', false); // Use info style if available
+        setMessage('Assigning pilot...', false);
 
         try {
-            const data = await authFetch(`/flights/${flightId}/assign-pilot`, { // authFetch handles errors/JSON
+            const data = await authFetch(`/flights/${flightId}/assign-pilot`, {
                 method: 'PUT',
                 body: JSON.stringify({ pilotId: parseInt(pilotId) })
             });
-
             setMessage(`Pilot assigned successfully to flight ${data.flight?.flightNumber || ''}.`, false);
-
-            // Update the 'Currently Assigned' text dynamically
             const currentPilotEl = document.getElementById(`current-pilot-${flightId}`);
-            // The response includes the updated flight with the nested Pilot object
             const assignedPilot = data.flight?.Pilot;
             if (currentPilotEl) {
                 currentPilotEl.textContent = assignedPilot ? escapeHtml(assignedPilot.name) : 'None';
             }
-             // Update the dropdown selection to match
             if(pilotSelect && assignedPilot) {
                 pilotSelect.value = assignedPilot.id;
             } else if (pilotSelect) {
-                 pilotSelect.value = ''; // Should not happen on success
+                 pilotSelect.value = '';
             }
-
         } catch (err) {
             console.error('Assign pilot error:', err);
             setMessage(`Error assigning pilot: ${err.message}`, true);
         } finally {
-            // Ensure button is re-enabled
-            const potentiallyNewBtn = flightsList.querySelector(`button.assign-pilot-btn[data-flight-id="${flightId}"]`);
-             if (potentiallyNewBtn) {
-                 potentiallyNewBtn.disabled = false;
-                 potentiallyNewBtn.textContent = originalText;
-             } else if(btn) { // Fallback
-                  btn.disabled = false;
-                  btn.textContent = originalText;
+             const stillExistsBtn = flightsList.querySelector(`button.assign-pilot-btn[data-flight-id="${flightId}"]`);
+             if (stillExistsBtn) {
+                 stillExistsBtn.disabled = false;
+                 stillExistsBtn.textContent = originalText;
              }
         }
     });
@@ -647,6 +627,45 @@ function wireAssignPilot() {
 
 /* ---------- forms & options ---------- */
 function wireForms(){
+  // --- Add User Form ---
+  const addUserForm = el("add-user-form");
+  if (addUserForm) addUserForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!isLoggedIn()) return redirectToLogin();
+    const form = e.target;
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    try {
+        const payload = {
+            name: form.name.value.trim(),
+            username: form.username.value.trim(),
+            email: form.email.value.trim(),
+            password: form.password.value,
+            role: form.role.value,
+        };
+        if (!payload.name || !payload.username || !payload.email || !payload.password || !payload.role) {
+            throw new Error("All fields are required.");
+        }
+        if (payload.password.length < 6) {
+            throw new Error("Password must be at least 6 characters.");
+        }
+        if (!/\S+@\S+\.\S+/.test(payload.email)) {
+            throw new Error('Please enter a valid email address.');
+        }
+        // Use the register endpoint. Assumes admin is logged in,
+        // and registerUser controller allows creating users with roles.
+        await authFetch("/users/register", { method: "POST", body: JSON.stringify(payload) });
+        form.reset();
+        loadUsers(); // Refresh the user list
+        setMessage('User added successfully.', false);
+    } catch (err) {
+      console.error('Add user error:', err);
+      setMessage(err.message || 'Error adding user.', true);
+    } finally {
+      if(btn) btn.disabled = false;
+    }
+  });
+
   // --- Add Airline Form ---
   const addAirlineForm = el("add-airline-form");
   if (addAirlineForm) addAirlineForm.addEventListener("submit", async (e) => {
@@ -663,11 +682,9 @@ function wireForms(){
         };
         if (!payload.name || !payload.code || !payload.country) throw new Error("All fields are required");
         if (payload.code.length > 3 || payload.code.length < 2) throw new Error("Code must be 2 or 3 letters.");
-
-        await authFetch("/airlines", { method: "POST", body: JSON.stringify(payload) }); // authFetch handles response
-
+        await authFetch("/airlines", { method: "POST", body: JSON.stringify(payload) });
         form.reset();
-        loadAirlines(); // Refresh list
+        loadAirlines();
         setMessage('Airline added successfully.', false);
     } catch (err) {
       console.error('Add airline error:', err);
@@ -695,12 +712,10 @@ function wireForms(){
       try {
         if (!payload.airport_code || !payload.name || !payload.city || !payload.country) throw new Error("All fields required.");
         if (payload.airport_code.length !== 3) throw new Error("Airport code must be 3 characters.");
-
-        await authFetch("/airports", { method: "POST", body: JSON.stringify(payload) }); // authFetch handles response
-
+        await authFetch("/airports", { method: "POST", body: JSON.stringify(payload) });
         form.reset();
         loadAirports();
-        loadAirportOptions(); // Refresh dropdowns that use airports
+        loadAirportOptions();
         setMessage("Airport added successfully", false);
       } catch (err) {
         setMessage(`Error adding airport: ${err.message}`, true);
@@ -729,11 +744,9 @@ function wireForms(){
       if (!payload.flightId || !payload.classType || !payload.fare || !payload.total_seats) throw new Error("All fields required.");
       if (payload.fare <= 0) throw new Error('Fare must be positive.');
       if (payload.total_seats <= 0) throw new Error('Total seats must be positive.');
-
-      await authFetch('/classes', { method: 'POST', body: JSON.stringify(payload) }); // authFetch handles response
-
+      await authFetch('/classes', { method: 'POST', body: JSON.stringify(payload) });
       form.reset();
-      loadClasses(); // Refresh class list
+      loadClasses();
       setMessage('Class added successfully', false);
     } catch (err) {
       setMessage(`Error adding class: ${err.message}`, true);
@@ -768,12 +781,10 @@ function wireForms(){
         if (payload.price <= 0) throw new Error("Price must be positive.");
         if (new Date(payload.arrivalTime) <= new Date(payload.departureTime)) throw new Error("Arrival time must be after departure time.");
 
-
-        await authFetch("/flights", { method: "POST", body: JSON.stringify(payload) }); // authFetch handles response
-
+        await authFetch("/flights", { method: "POST", body: JSON.stringify(payload) });
         form.reset();
-        loadFlights(); // Refresh flight list
-        loadFlightOptions(); // Refresh dropdowns that list flights
+        loadFlights();
+        loadFlightOptions();
         setMessage("Flight added successfully", false);
       } catch (err) {
         setMessage(`Error adding flight: ${err.message}`, true);
@@ -789,21 +800,17 @@ function wireForms(){
   if (reportForm) {
     reportForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const userId = el('report-name-select').value; // Get USER ID from value
+      const userId = el('report-name-select').value;
       if (!userId) {
         setMessage("Please select a user or pilot.", true);
         return;
       }
-
       const resultContainer = el("reports-result");
       resultContainer.innerHTML = '<div class="card info-box">Loading report...</div>';
       try {
-        // Send userId to the backend
-        const data = await authFetch(`/reports?userId=${encodeURIComponent(userId)}`); // authFetch handles response
-
+        const data = await authFetch(`/reports?userId=${encodeURIComponent(userId)}`);
         displayReport(data);
         setMessage("Report generated.", false);
-
       } catch (err) {
         console.error("Report search error:", err);
         resultContainer.innerHTML = `<div class="card error-box">Error: ${escapeHtml(err.message)}</div>`;
@@ -816,9 +823,9 @@ function wireForms(){
   const roleSelect = el('report-role-select');
   if (roleSelect) {
     roleSelect.addEventListener('change', (e) => {
-      loadReportOptions(e.target.value); // Load names for selected role
+      loadReportOptions(e.target.value);
        const resultContainer = el("reports-result");
-       if(resultContainer) resultContainer.innerHTML = '<div class="card info-box">Select a user/pilot to generate a report.</div>'; // Clear results
+       if(resultContainer) resultContainer.innerHTML = '<div class="card info-box">Select a user/pilot to generate a report.</div>';
     });
   }
 } // End of wireForms function
@@ -827,27 +834,20 @@ function wireForms(){
 function wireTabs(){
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      // Deactivate other tabs and panels
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-
-      // Activate clicked tab and corresponding panel
       btn.classList.add('active');
       const panelId = `panel-${btn.dataset.panel}`;
       const panelEl = el(panelId);
       if (panelEl) panelEl.classList.add('active');
       else console.error(`Panel with ID ${panelId} not found.`);
 
-
-      // Clear message area
-      setMessage('', false); // Clear any previous success/error message
+      setMessage('', false);
       const resultContainer = el("reports-result");
       if(resultContainer && panelId !== 'panel-reports') resultContainer.innerHTML = '';
 
-
-      // Load content for the newly active tab
       const panel = btn.dataset.panel;
-      console.log(`Switching to tab: ${panel}`); // Log tab switch
+      console.log(`Switching to tab: ${panel}`);
       if(panel === 'users') loadUsers();
       if(panel === 'airlines') { loadAirlines(); }
       if(panel === 'classes') { loadClasses(); loadFlightOptions(); }
@@ -855,7 +855,7 @@ function wireTabs(){
       if(panel === 'tickets') loadTickets();
       if(panel === "airports") { loadAirports(); }
       if(panel === "reports") {
-        loadReportOptions(el('report-role-select')?.value || 'user'); // Load initial options using current role value
+        loadReportOptions(el('report-role-select')?.value || 'user');
         if(resultContainer) resultContainer.innerHTML = '<div class="card info-box">Select a user/pilot to generate a report.</div>';
       }
     });
@@ -864,27 +864,21 @@ function wireTabs(){
 
 // --- Initialize Admin Page ---
 document.addEventListener('DOMContentLoaded', () => {
-  // Check login status FIRST
   if (!isLoggedIn()) {
       console.warn('Not logged in — redirecting to login');
-      return redirectToLogin(); // Stop execution if not logged in
+      return redirectToLogin();
   }
-
-  // Now that we know user is logged in, proceed with setup
   try {
-    console.log("Admin page DOM loaded. Initializing..."); // Log init start
+    console.log("Admin page DOM loaded. Initializing...");
     wireTabs();
     wireForms();
-    wireDeleteButtons(); // Use event delegation for delete buttons
-    wireAssignPilot();   // Use event delegation for assign pilot buttons
+    wireDeleteButtons();
+    wireAssignPilot(); // <-- Wire up the assign pilot functionality
 
-    // Initial load for the default active panel
     const activePanelButton = document.querySelector('.tab-btn.active');
-    const initialPanel = activePanelButton?.dataset?.panel || 'users'; // Default to 'users' if none active
-    console.log(`Initial active panel: ${initialPanel}`); // Log initial panel
+    const initialPanel = activePanelButton?.dataset?.panel || 'users';
+    console.log(`Initial active panel: ${initialPanel}`);
 
-    // Trigger the load function for the initial panel
-    // This replaces triggering a click, which could cause issues if done too early
     if (initialPanel === 'users') loadUsers();
     else if (initialPanel === 'airlines') loadAirlines();
     else if (initialPanel === 'airports') loadAirports();
@@ -896,7 +890,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const resultContainer = el("reports-result");
         if(resultContainer) resultContainer.innerHTML = '<div class="card info-box">Select a user/pilot to generate a report.</div>';
     }
-     console.log("Admin page initialization complete."); // Log init end
+     console.log("Admin page initialization complete.");
 
   } catch (err) {
     console.error('💥 Admin page initialization error:', err);

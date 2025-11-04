@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Checkout — Complete Booking</title>
-  <link rel="stylesheet" href="styles/main.css" />
-  <!-- Add specific styles for passenger grid if needed -->
+  <link rel="stylesheet" href="/styles/main.css" />
   <style>
+    /* Styles for this specific page */
     .passenger-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -23,27 +23,141 @@
         margin-bottom: 12px;
         color: var(--primary);
     }
-    .error-box { /* Style for error messages */
+    .error-box {
         background-color: #fff6f6;
         border-color: #ffe6e6;
         color: var(--danger, #dc3545);
         padding: 15px;
+        border-radius: var(--radius, 10px);
     }
     .error-box h2 {
       color: var(--danger, #dc3545);
       margin-bottom: 10px;
     }
+
+    /* --- Seat Map Modal Styles --- */
+    .modal-overlay {
+        display: none; /* Hidden by default */
+        position: fixed;
+        z-index: 100;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0, 0, 0, 0.4);
+        padding-top: 60px;
+    }
+    .modal-content {
+        background-color: #fefefe;
+        margin: 5% auto;
+        padding: 20px;
+        border: 1px solid #888;
+        width: 80%;
+        max-width: 400px; /* Adjust width as needed */
+        border-radius: var(--radius, 10px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+    .modal-content h3 {
+        margin-top: 0;
+        color: var(--primary);
+    }
+    .modal-close {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    .modal-close:hover,
+    .modal-close:focus {
+        color: black;
+        text-decoration: none;
+    }
+
+    /* Seat Map Grid */
+    .seat-map-container {
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        background: #f9f9f9;
+        margin-top: 15px;
+        max-height: 40vh; /* Prevent modal from being too tall */
+        overflow-y: auto; /* Add scroll if many rows */
+    }
+    .seat-map-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr); /* 6 seats across (A-F) */
+        gap: 8px;
+        /* Add a gap for the aisle */
+        grid-template-areas:
+            "s1 s2 s3 . s4 s5 s6";
+    }
+    .seat-cell {
+        font-size: 0.7rem;
+        font-weight: bold;
+        padding: 8px 4px;
+        text-align: center;
+        border: 1px solid #b0c4de;
+        border-radius: 4px;
+        background: #e6f7ff;
+        color: #003a8c;
+        cursor: pointer;
+        transition: background-color 0.2s, color 0.2s;
+    }
+    .seat-cell.taken {
+        background: #f1f5f9;
+        border-color: #e2e8f0;
+        color: #94a3b8;
+        cursor: not-allowed;
+    }
+    .seat-cell.selected {
+        background: var(--success, #16a34a);
+        border-color: #14532d;
+        color: #fff;
+    }
+    /* Assign seats to grid areas */
+    .seat-cell[data-seat-col="0"] { grid-area: s1; }
+    .seat-cell[data-seat-col="1"] { grid-area: s2; }
+    .seat-cell[data-seat-col="2"] { grid-area: s3; }
+    .seat-cell[data-seat-col="3"] { grid-area: s4; }
+    .seat-cell[data-seat-col="4"] { grid-area: s5; }
+    .seat-cell[data-seat-col="5"] { grid-area: s6; }
+    
+    .seat-map-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        justify-content: center;
+        margin-top: 15px;
+        font-size: 0.8rem;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border: 1px solid #000; border-radius: 3px; }
+    .legend-available { background: #e6f7ff; border-color: #b0c4de; }
+    .legend-taken { background: #f1f5f9; border-color: #e2e8f0; }
+    .legend-selected { background: var(--success, #16a34a); border-color: #14532d; }
+    /* --- END SEAT MAP STYLES --- */
   </style>
 </head>
 <body>
   <nav>
     <ul>
-      <li><a href="index.html">My Airline</a></li>
-      <li id="nav-search"><a href="search.html">Search Flights</a></li>
-      <li id="nav-bookings" class="hidden"><a href="bookings.html">My Bookings</a></li>
-      <li id="nav-login" class="hidden"><a href="login.html">Login</a></li>
-      <li id="nav-register" class="hidden"><a href="register.html">Register</a></li>
+      <li><a href="/home.html">My Airline</a></li>
+      <li id="nav-search"><a href="/search.html">Search Flights</a></li>
+      <li id="nav-bookings" class="hidden"><a href="/bookings.html">My Bookings</a></li>
+      <li id="nav-admin" class="hidden"><a href="/admin.html">Admin</a></li>
+      <li id="nav-login" class="hidden"><a href="/login.html">Login</a></li>
+      <li id="nav-register" class="hidden"><a href="/register.html">Register</a></li>
       <li id="nav-logout" class="hidden"><button id="logout-btn">Logout</button></li>
+      <!-- Profile Avatar Link -->
+      <li id="nav-profile" class="hidden profile-avatar-li" style="margin-left: auto;">
+        <a href="/profile.html" title="View Profile" class="profile-avatar-link">
+          <div class="profile-avatar-icon">
+            <span id="nav-profile-initial" class="profile-avatar-initial">?</span>
+          </div>
+        </a>
+      </li>
     </ul>
   </nav>
 
@@ -63,12 +177,11 @@
         <h3>Passenger Details</h3>
         <!-- Passenger forms will be inserted here by checkout.js -->
         <div id="passenger-forms-container" class="form-stack">
-          <!-- Structure generated by JS -->
+          <!-- JS will generate passenger forms here -->
         </div>
       </section>
 
       <section class="card">
-        <!-- Removed (simulated) -->
         <h3>Payment Details</h3>
         <div class="form-stack">
           <label>
@@ -82,7 +195,6 @@
           </label>
           <label>
             Card/Transaction Number
-            <!-- Added maxlength, type=tel, pattern, inputmode -->
             <input
               id="card-number"
               name="cardNumber"
@@ -96,7 +208,6 @@
           </label>
           <label>
             Expiry (MM/YY)
-            <!-- Added maxlength, pattern -->
             <input
               id="card-expiry"
               name="expiry"
@@ -108,7 +219,6 @@
           </label>
           <label>
             CVC
-            <!-- Added maxlength, type=tel, pattern, inputmode -->
             <input
               id="card-cvc"
               name="cvc"
@@ -124,14 +234,35 @@
       </section>
 
       <div class="actions" style="margin-top: var(--gap, 16px);">
-         <!-- Submit button now part of the main form -->
         <button id="confirm-btn" class="btn primary" type="submit">Confirm and Pay</button>
       </div>
     </form> <!-- End of single checkout form -->
 
   </main>
 
-  <script type="module" src="js/main.js"></script>
-  <script type="module" src="js/checkout.js"></script>
+  <!-- --- SEAT MAP MODAL HTML --- -->
+  <div id="seat-map-modal" class="modal-overlay">
+    <div class="modal-content">
+      <span id="modal-close-btn" class="modal-close">&times;</span>
+      <h3>Select Seat for <span id="seat-map-passenger-name">Passenger</span></h3>
+      <p class="small-note">Select an available seat from the map below.</p>
+      
+      <!-- Seat Map Legend -->
+      <div class="seat-map-legend">
+          <div class="legend-item"><span class="legend-box legend-available"></span> Available</div>
+          <div class="legend-item"><span class="legend-box legend-taken"></span> Taken</div>
+          <div class="legend-item"><span class="legend-box legend-selected"></span> Selected</div>
+      </div>
+
+      <div id="seat-map-container" class="seat-map-container">
+        <!-- Seat map grid will be rendered here by JS -->
+      </div>
+    </div>
+  </div>
+  <!-- --- END MODAL --- -->
+
+  <script type="module" src="/js/main.js"></script>
+  <script type="module" src="/js/checkout.js"></script>
 </body>
 </html>
+

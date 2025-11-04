@@ -23,18 +23,14 @@ const router = express.Router();
  * @query   userId (integer) - The ID of the user to search for
  */
 router.get('/', protect, adminOnly, async (req, res) => {
-  // --- FIX HERE: Expect userId ---
-  const { userId } = req.query; // Changed from 'name'
-  if (!userId) { // Check for userId
-    // --- FIX HERE: Updated error message ---
-    return res.status(400).json({ message: 'User ID query parameter is required.' }); // Updated message
+  const { userId } = req.query;
+  if (!userId) {
+    return res.status(400).json({ message: 'User ID query parameter is required.' });
   }
-  // --- END FIX ---
 
   console.log(`🔍 Generating report for user ID: ${userId}`);
 
   try {
-    // Find user by Primary Key (ID) - This part is already correct
     const user = await User.findByPk(userId);
 
     if (!user) {
@@ -44,7 +40,7 @@ router.get('/', protect, adminOnly, async (req, res) => {
 
     console.log(`👤 User found: ${user.name} (ID: ${user.id})`);
 
-    // --- FIND USER'S TICKETS (Query remains the same) ---
+    // --- FIND USER'S TICKETS ---
     console.log(`🎫 Fetching tickets for user ID: ${user.id}`);
     const tickets = await Ticket.findAll({
       include: [
@@ -71,14 +67,25 @@ router.get('/', protect, adminOnly, async (req, res) => {
       ]
     });
     console.log(`✅ Found ${tickets.length} tickets for user ${user.name}`);
-    // --- END TICKET QUERY ---
 
-
-    // Report 2: Pilot's Assigned Flights (Optional)
-    let assignedFlights = [];
+    // --- (THIS IS THE FIX) ---
+    // Report 2: Pilot's Assigned Flights
+    let assignedFlights = []; // Initialize as empty array
     if (user.role === 'pilot') {
       console.log(`👨‍✈️ Fetching assigned flights for pilot ID: ${user.id}`);
-      // assignedFlights = await Flight.findAll({ where: { pilotId: user.id }, ... });
+      
+      // --- UNCOMMENTED AND CORRECTED THIS QUERY ---
+      assignedFlights = await Flight.findAll({
+        where: { pilotId: user.id }, // Find flights matching the pilot's ID
+        include: [
+          { model: Airline },
+          { model: Airport, as: 'Origin', attributes: ['city', 'airport_code'] },
+          { model: Airport, as: 'Destination', attributes: ['city', 'airport_code'] }
+        ],
+        order: [['departureTime', 'ASC']]
+      });
+      // --- END FIX ---
+      
        console.log(`✅ Found ${assignedFlights.length} assigned flights`);
     }
 
@@ -90,9 +97,9 @@ router.get('/', protect, adminOnly, async (req, res) => {
         email: user.email,
         role: user.role,
       },
-      totalBookings: tickets.length,
+      totalBookings: tickets.length, // This is the ticket count
       bookings: tickets, // List of tickets associated with the user
-      assignedFlights: assignedFlights
+      assignedFlights: assignedFlights // This now contains the pilot's flights
     };
 
     console.log("✅ Report generated successfully.");
@@ -105,3 +112,4 @@ router.get('/', protect, adminOnly, async (req, res) => {
 });
 
 export default router;
+

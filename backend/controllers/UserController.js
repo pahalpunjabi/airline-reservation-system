@@ -1,10 +1,14 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { Op } from "sequelize"; // <-- Import Op
-import User from "../models/User.js"; // <-- Correct model path
+import { Op } from "sequelize";
+import User from "../models/User.js";
+import Flight from "../models/Flight.js"; // <-- ADDED
+import Airline from "../models/Airline.js"; // <-- ADDED
+import Airport from "../models/Airport.js"; // <-- ADDED
 
 // Register a new user (or admin) - UPDATED VERSION
 export const registerUser = async (req, res) => {
+// ... (rest of registerUser) ...
   try {
     const { name, username, email, password, role } = req.body;
 
@@ -234,7 +238,7 @@ export const getMyAssignedFlights = async (req, res) => {
     try {
         const assignedFlights = await Flight.findAll({
             where: { pilotId: pilotId },
-            include: [ // Include details needed for the dashboard
+            include: [ // These are now correctly imported!
                 { model: Airline, attributes: ['name', 'code'] },
                 { model: Airport, as: 'Origin', attributes: ['city', 'airport_code'] },
                 { model: Airport, as: 'Destination', attributes: ['city', 'airport_code'] }
@@ -245,8 +249,8 @@ export const getMyAssignedFlights = async (req, res) => {
         res.json(assignedFlights);
 
     } catch (error) {
+        // Log the detailed error
         console.error(`❌ Error fetching flights for pilot ${pilotId}:`, error);
         res.status(500).json({ message: "Server error fetching assigned flights." });
     }
 };
-

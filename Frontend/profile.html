@@ -1,77 +1,76 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>My Profile</title>
-  <link rel="stylesheet" href="styles/main.css" />
-  <!-- Add specific styles if needed -->
-  <style>
-    .profile-card {
-        max-width: 500px;
-        margin: 20px auto; /* Center the card */
-    }
-  </style>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>My Profile</title>
+    <link rel="stylesheet" href="/styles/main.css" />
+    <style>
+        .profile-card { max-width: 600px; margin: 20px auto; }
+        .profile-header { display:flex; gap:20px; align-items:center; margin-bottom:24px; }
+        .profile-avatar { width:80px; height:80px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-size:32px; }
+        .form-group { margin-bottom:16px; }
+        .form-group label { display:block; margin-bottom:8px; font-weight:500; }
+        .form-group input { width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; }
+    </style>
 </head>
 <body>
-  <nav>
-    <ul>
-      <li><a href="home.html">My Airline</a></li>
-      <li id="nav-search"><a href="search.html">Search Flights</a></li>
-      <li id="nav-bookings" class="hidden"><a href="bookings.html">My Bookings</a></li>
-      <li id="nav-admin" class="hidden"><a href="admin.html">Admin</a></li>
-      <li id="nav-login" class="hidden"><a href="login.html">Login</a></li>
-      <li id="nav-register" class="hidden"><a href="register.html">Register</a></li>
-      <li id="nav-logout" class="hidden"><button id="logout-btn">Logout</button></li>
-      <!-- Profile Avatar Link (Will be populated by main.js) -->
-      <li id="nav-profile" class="hidden profile-avatar-li" style="margin-left: auto;">
-        <a href="profile.html" title="View Profile" class="profile-avatar-link">
-          <div class="profile-avatar-icon">
-            <span id="nav-profile-initial" class="profile-avatar-initial">?</span>
-          </div>
-        </a>
-      </li>
-    </ul>
-  </nav>
+    <nav>
+        <ul>
+            <li><a href="/index.html">My Airline</a></li>
+            <li id="nav-search"><a href="/search.html">Search Flights</a></li>
+            <li id="nav-bookings" class="hidden"><a href="/bookings.html">My Bookings</a></li>
+            <li id="nav-admin" class="hidden"><a href="/admin.html">Admin</a></li>
+            <li id="nav-login" class="hidden"><a href="/login.html">Login</a></li>
+            <li id="nav-register" class="hidden"><a href="/register.html">Register</a></li>
+            <li id="nav-logout" class="hidden"><button id="logout-btn">Logout</button></li>
+            <li id="nav-profile" class="hidden profile-avatar-li" style="margin-left: auto;">
+                <a href="/profile.html" title="View Profile" class="profile-avatar-link">
+                    <div class="profile-avatar-icon">
+                        <span id="nav-profile-initial" class="profile-avatar-initial">?</span>
+                    </div>
+                </a>
+            </li>
+        </ul>
+    </nav>
 
-  <main class="container">
-    <header><h1>My Profile</h1></header>
+    <main class="container">
+        <div class="profile-card card">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <span id="profile-initial">?</span>
+                </div>
+                <div>
+                    <h1>My Profile</h1>
+                    <p class="muted" id="profile-email"></p>
+                </div>
+            </div>
 
-    <!-- Use a class for easier centering/styling -->
-    <section class="card profile-card">
-      <div id="profile-message" class="message-box hidden"></div>
+            <form id="profile-form" class="form-stack">
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" name="name" required />
+                </div>
 
-      <form id="profile-form" class="form-stack">
-        <div class="form-group">
-          <label for="profile-name">Name</label>
-          <input id="profile-name" name="name" type="text" required />
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required readonly />
+                </div>
+
+                <div class="form-group">
+                    <label for="new-password">New Password (leave blank to keep current)</label>
+                    <input type="password" id="new-password" name="newPassword" minlength="6" />
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn primary">Save Changes</button>
+                </div>
+            </form>
         </div>
+    </main>
 
-        <div class="form-group">
-          <label for="profile-email">Email</label>
-          <input id="profile-email" name="email" type="email" required />
-        </div>
-
-        <hr style="border: none; border-top: 1px solid #eee; margin: 16px 0;" />
-
-        <p class="small-note">Only fill password fields if you want to change your password.</p>
-
-        <div class="form-group">
-          <label for="profile-password">New Password</label>
-          <input id="profile-password" name="password" type="password" placeholder="Min. 6 characters" />
-        </div>
-
-        <div class="form-group">
-          <label for="profile-confirm-password">Confirm New Password</label>
-          <input id="profile-confirm-password" name="confirmPassword" type="password" />
-        </div>
-
-        <button type="submit" class="btn primary" style="width: 100%;">Update Profile</button>
-      </form>
-    </section>
-  </main>
-
-  <script type="module" src="js/main.js"></script>
-  <script type="module" src="js/profile.js"></script>
+    <!-- Use root-relative paths for scripts as requested -->
+    <script type="module" src="/js/main.js"></script>
+    <script type="module" src="/js/profile.js"></script>
 </body>
 </html>

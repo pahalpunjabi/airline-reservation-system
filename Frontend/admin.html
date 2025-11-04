@@ -109,7 +109,21 @@
 
       <!-- Users Panel -->
       <div id="panel-users" class="panel active">
-        <h2>Users</h2>
+        <h2>Add User</h2>
+        <form id="add-user-form" class="form-row" style="margin-bottom: 20px;">
+          <input name="name" placeholder="Full Name" required />
+          <input name="username" placeholder="Username (Unique)" required />
+          <input name="email" type="email" placeholder="Email (Unique)" required />
+          <input name="password" type="password" placeholder="Password (min. 6 chars)" required />
+          <select name="role" required>
+            <option value="user">User</option>
+            <option value="pilot">Pilot</option>
+            <option value="admin">Admin</option>
+          </select>
+          <button class="btn primary" type="submit">Add User</button>
+        </form>
+        
+        <h2 style="margin-top: 20px;">All Users</h2>
         <div id="users-list">Loading users...</div>
       </div>
 

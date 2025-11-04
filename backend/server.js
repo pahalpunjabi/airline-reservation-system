@@ -1,7 +1,7 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
-import helmet from "helmet";
+import helmet from "helmet"; // Keep this import
 import morgan from "morgan";
 import { sequelize } from "./models/index.js";
 import path from "path";
@@ -22,28 +22,47 @@ dotenv.config();
 const app = express();
 app.use(express.json());
 app.use(cors());
-app.use(helmet());
+
+// --- UPDATED HELMET CONFIGURATION ---
+// Replace app.use(helmet()); with this block
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        // Allow scripts from 'self' (your domain) and 'unsafe-inline' (for your small inline script)
+        "script-src": ["'self'", "'unsafe-inline'"],
+        // Allow images from 'self', data URIs, and the placeholder website
+        "img-src": ["'self'", "data:", "https://placehold.co"],
+        // Allow connections to your own API
+        "connect-src": ["'self'"],
+      },
+    },
+  })
+);
+// --- END UPDATED HELMET CONFIGURATION ---
+
 app.use(morgan("dev"));
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // --- CORRECTED PATHS ---
-// Specific route for the homepage
+// 1. Specific route for the homepage (assuming home.html is your main page)
 app.get("/", (req, res) => {
-  // Use 'Frontend' (capital F, no dot)
+  // Make sure this points to your 'Frontend' folder (capital F, no dot)
   res.sendFile(path.join(__dirname, "../Frontend/home.html"));
 });
 
-// Serve static files from the 'Frontend' directory
-// Use 'Frontend' (capital F, no dot)
+// 2. Serve static files (HTML, CSS, JS) from the 'Frontend' directory
+// Make sure this points to your 'Frontend' folder (capital F, no dot)
 app.use(express.static(path.join(__dirname, "../Frontend")));
 // --- END CORRECTED PATHS ---
 
 
 app.get("/api-info", (req, res) => res.send("Airline Reservation System API is running"));
 
-// API Routes (defined AFTER static files)
+// 3. API Routes (defined AFTER static files)
 app.use("/api/users", userRoutes);
 app.use("/api/airlines", airlineRoutes);
 app.use("/api/flights", flightRoutes);
@@ -78,3 +97,4 @@ const startServer = async () => {
 };
 
 startServer();
+

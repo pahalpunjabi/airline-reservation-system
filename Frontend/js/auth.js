@@ -67,24 +67,28 @@ async function handleLogin(){
       const payload = await res.json();
       if (!res.ok) throw new Error(payload.message || 'Login failed');
 
-      const token = payload.token; // Removed unnecessary check
+      const token = payload.token;
       if (!token) throw new Error('Authentication failed: No token received.');
       saveToken(token);
 
-      // --- ADDED THIS LINE ---
-      // Save user details (id, name, role) to localStorage
       if (payload.user) {
-         saveUser(payload.user); // Use the imported saveUser function
+         saveUser(payload.user); // Save user details
       } else {
-          // Handle case where user object might be missing in response
-          console.warn("User details missing in login response.");
-          // Optionally try decoding token if saveUser fails, but ideally backend sends user data
+         console.warn("User details missing in login response.");
       }
-      // --- END ADDED LINE ---
 
-
-      // Redirect to home page (or dashboard based on role?)
-      window.location.href = 'home.html'; // Redirect to home.html after login
+      // --- UPDATED REDIRECT LOGIC ---
+      if (payload.user && payload.user.role === 'admin') {
+          // If admin, go to admin dashboard
+          window.location.href = 'admin.html';
+      } else if (payload.user && payload.user.role === 'pilot') {
+          // If pilot, go to pilot dashboard
+          window.location.href = 'pilot.html'; // Corrected path
+      } else {
+          // Otherwise, go to home page
+          window.location.href = 'home.html';
+      }
+      // --- END UPDATED LOGIC ---
 
     } catch (err) {
       console.error(err);
@@ -105,3 +109,4 @@ document.addEventListener('DOMContentLoaded', () => {
   handleRegister();
   handleLogin();
 });
+

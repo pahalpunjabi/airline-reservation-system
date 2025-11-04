@@ -1,279 +1,257 @@
+import bcrypt from 'bcrypt';
 import {
   sequelize,
+  User,
   Airline,
   Airport,
   Flight,
-  Class,
-  User,
+  Class, // This is the 'ClassModel' from your file
   Booking,
   Passenger,
   Ticket,
   Payment,
-} from "./models/index.js";
-import bcrypt from "bcryptjs";
+} from './models/index.js'; // We import everything from the central index
 
-// Helper function to hash passwords
-const hash = (pw) => bcrypt.hashSync(pw, 10);
+// How many "salt rounds" to use for hashing. 10 is a good default.
+const SALT_ROUNDS = 10;
 
-const seed = async () => {
+/**
+ * Main seeder function
+ */
+const seedDatabase = async () => {
+  console.log('🌱 Starting database seeder...');
+
   try {
-    // Sync all models, force: true ensures tables are dropped and recreated
+    // -----------------------------------------------------------------
+    // 1. WIPE AND RECREATE ALL TABLES
+    // -----------------------------------------------------------------
+    // force: true will DROP all existing tables and recreate them.
     await sequelize.sync({ force: true });
-    console.log("🌟 Database synced...");
+    console.log('🔄 Database wiped and tables recreated.');
 
-    // ===============================
-    // 1️⃣ Seed Users
-    // ===============================
-    const [admin, adminCreated] = await User.findOrCreate({
-      where: { email: "admin@airline.com" },
-      defaults: {
-        name: "Admin",
-        username: "admin",
-        email: "admin@airline.com",
-        password: hash("admin123"),
-        role: "admin",
-      },
-    });
-    if (adminCreated) console.log(`👤 Admin user created`);
+    // -----------------------------------------------------------------
+    // 2. HASH PASSWORDS
+    // -----------------------------------------------------------------
+    const adminPass = await bcrypt.hash('admin123', SALT_ROUNDS);
+    const pilotPass = await bcrypt.hash('pilot123', SALT_ROUNDS);
+    const userPass = await bcrypt.hash('user123', SALT_ROUNDS);
 
-    const [userNihal, nihalCreated] = await User.findOrCreate({
-      where: { email: "nihal@example.com" },
-      defaults: {
-        name: "Nihal",
-        username: "nihal",
-        email: "nihal@example.com",
-        password: hash("nihal123"),
-        role: "user",
+    // -----------------------------------------------------------------
+    // 3. CREATE USERS
+    // -----------------------------------------------------------------
+    // We create users first. We hardcode IDs for easy linking.
+    const users = await User.bulkCreate([
+      {
+        id: 1,
+        name: 'Admin User',
+        username: 'admin',
+        email: 'admin@airline.com',
+        password: adminPass,
+        role: 'admin',
       },
-    });
-    if (nihalCreated) console.log(`👤 User 'Nihal' created`);
+      {
+        id: 2,
+        name: 'Capt. John Smith',
+        username: 'jsmith',
+        email: 'pilot1@airline.com',
+        password: pilotPass,
+        role: 'pilot',
+      },
+      {
+        id: 3,
+        name: 'Capt. Maria Garcia',
+        username: 'mgarcia',
+        email: 'pilot2@airline.com',
+        password: pilotPass,
+        role: 'pilot',
+      },
+      {
+        id: 4,
+        name: 'Alice Johnson',
+        username: 'alicej',
+        email: 'user1@gmail.com',
+        password: userPass,
+        role: 'user',
+      },
+      {
+        id: 5,
+        name: 'Bob Brown',
+        username: 'bobb',
+        email: 'user2@gmail.com',
+        password: userPass,
+        role: 'user',
+      },
+    ]);
+    console.log('👤 Users created (1 Admin, 2 Pilots, 2 Users).');
 
-    // ===============================
-    // 2️⃣ Seed Airlines
-    // ===============================
-    const [ai, aiCreated] = await Airline.findOrCreate({
-      where: { code: "AI" },
-      defaults: { name: "Air India", country: "India" },
-    });
-    const [i6, i6Created] = await Airline.findOrCreate({
-      where: { code: "I6" },
-      defaults: { name: "IndiGo", country: "India" },
-    });
-    if (aiCreated || i6Created) console.log("✈️ Airlines created");
+    // -----------------------------------------------------------------
+    // 4. CREATE AIRLINES
+    // -----------------------------------------------------------------
+    // ✅ FIXED: Added 'code' and 'country' to fix your previous error.
+    await Airline.bulkCreate([
+      { id: 1, name: 'SkyLink Airways', code: 'SL', country: 'India' },
+      { id: 2, name: 'Horizon Air', code: 'HA', country: 'India' },
+    ]);
+    console.log('✈️ Airlines created.');
 
-    // ===============================
-    // 3️⃣ Seed Airports
-    // ===============================
-    const [del, delCreated] = await Airport.findOrCreate({
-      where: { airport_code: "DEL" },
-      defaults: {
-        name: "Indira Gandhi International Airport",
-        city: "Delhi",
-        country: "India",
+    // -----------------------------------------------------------------
+    // 5. CREATE AIRPORTS
+    // -----------------------------------------------------------------
+    // Note: The primary key is 'airport_code', not 'id'.
+    await Airport.bulkCreate([
+      {
+        airport_code: 'DEL',
+        name: 'Indira Gandhi International Airport',
+        city: 'New Delhi',
+        country: 'India',
       },
-    });
-    const [bom, bomCreated] = await Airport.findOrCreate({
-      where: { airport_code: "BOM" },
-      defaults: {
-        name: "Chhatrapati Shivaji Maharaj International Airport",
-        city: "Mumbai",
-        country: "India",
+      {
+        airport_code: 'BOM',
+        name: 'Chhatrapati Shivaji Maharaj Intl. Airport',
+        city: 'Mumbai',
+        country: 'India',
       },
-    });
-    const [blr, blrCreated] = await Airport.findOrCreate({
-      where: { airport_code: "BLR" },
-      defaults: {
-        name: "Kempegowda International Airport",
-        city: "Bangalore",
-        country: "India",
+      {
+        airport_code: 'BLR',
+        name: 'Kempegowda International Airport',
+        city: 'Bengaluru',
+        country: 'India',
       },
-    });
-    if (delCreated || bomCreated || blrCreated) console.log("🛫 Airports created");
+    ]);
+    console.log('📍 Airports created.');
 
-    // ===============================
-    // 4️⃣ Seed Flights
-    // ===============================
-    const [flight1, f1Created] = await Flight.findOrCreate({
-      where: { flightNumber: "AI101" },
-      defaults: {
-        flightNumber: "AI101",
-        origin_code: "DEL",
-        destination_code: "BOM",
-        departureTime: new Date("2025-11-20T10:00:00"),
-        arrivalTime: new Date("2025-11-20T12:00:00"),
-        price: 5000,
-        airline_id: ai.id,
-      },
-    });
-    const [flight2, f2Created] = await Flight.findOrCreate({
-      where: { flightNumber: "I6202" },
-      defaults: {
-        flightNumber: "I6202",
-        origin_code: "BLR",
-        destination_code: "DEL",
-        departureTime: new Date("2025-11-22T14:00:00"),
-        arrivalTime: new Date("2025-11-22T16:30:00"),
-        price: 5500,
-        airline_id: i6.id,
-      },
-    });
-    if (f1Created || f2Created) console.log("✈️ Flights created");
+    // -----------------------------------------------------------------
+    // 6. CREATE FLIGHTS
+    // -----------------------------------------------------------------
+    // Now we link Airlines, Airports, and Pilots.
+    const flight1Time = '2025-12-01T09:00:00Z'; // Store for ticket
+    const flight2Time = '2025-12-02T14:30:00Z'; // Store for ticket
 
-    // ===============================
-    // 5️⃣ Seed Classes (Economy + Business)
-    // ===============================
-    const [class1Eco, c1eCreated] = await Class.findOrCreate({
-      where: { flight_id: flight1.id, classType: "Economy" },
-      defaults: {
-        classType: "Economy",
-        fare: flight1.price,
-        total_seats: 50,
-        flight_id: flight1.id,
+    await Flight.bulkCreate([
+      {
+        id: 1,
+        flightNumber: 'SL101',
+        departureTime: flight1Time,
+        arrivalTime: '2025-12-01T11:15:00Z',
+        price: 4500.0, // This is the *base* price. The Class fare will be used.
+        pilotId: 2, // Capt. John Smith
+        airline_id: 1, // SkyLink Airways
+        origin_code: 'DEL', // From Delhi
+        destination_code: 'BOM', // To Mumbai
       },
-    });
-    const [class1Bus, c1bCreated] = await Class.findOrCreate({
-      where: { flight_id: flight1.id, classType: "Business" },
-      defaults: {
-        classType: "Business",
-        fare: flight1.price * 2,
-        total_seats: 10,
-        flight_id: flight1.id,
+      {
+        id: 2,
+        flightNumber: 'HA202',
+        departureTime: flight2Time,
+        arrivalTime: '2025-12-02T16:00:00Z',
+        price: 3200.0,
+        pilotId: 3, // Capt. Maria Garcia
+        airline_id: 2, // Horizon Air
+        origin_code: 'BOM', // From Mumbai
+        destination_code: 'BLR', // To Bengaluru
       },
-    });
-    const [class2Eco, c2eCreated] = await Class.findOrCreate({
-      where: { flight_id: flight2.id, classType: "Economy" },
-      defaults: {
-        classType: "Economy",
-        fare: flight2.price,
-        total_seats: 60,
-        flight_id: flight2.id,
-      },
-    });
-    console.log("💺 Classes created for all flights");
+    ]);
+    console.log('🛫 Flights created.');
 
-    // ===============================
-    // 6️⃣ Seed Bookings (for Report Testing)
-    // ===============================
+    // -----------------------------------------------------------------
+    // 7. CREATE CLASSES (NEW SCHEMA)
+    // -----------------------------------------------------------------
+    // Classes are now specific to each flight.
+    await Class.bulkCreate([
+      // Classes for Flight 1 (SL101)
+      { id: 1, classType: 'Economy', total_seats: 120, fare: 4500.0, flight_id: 1 },
+      { id: 2, classType: 'Business', total_seats: 30, fare: 9000.0, flight_id: 1 },
+      
+      // Classes for Flight 2 (HA202)
+      { id: 3, classType: 'Economy', total_seats: 100, fare: 3200.0, flight_id: 2 },
+      { id: 4, classType: 'Business', total_seats: 20, fare: 6500.0, flight_id: 2 },
+    ]);
+    console.log('💺 Flight Classes created.');
 
-    // --- BOOKING 1 (User: Nihal, 1 Passenger) ---
-    console.log("...Seeding Booking 1 for Nihal");
+    // -----------------------------------------------------------------
+    // 8. CREATE A BOOKING (The whole flow)
+    // -----------------------------------------------------------------
+    // Let's make Alice (id: 4) book 2 tickets for Flight 1 (DEL -> BOM)
+    // One for herself (Business) and one for Bob (Economy)
+    // Total Cost: 9000 (Alice) + 4500 (Bob) = 13500
+
+    // a) Create the Booking
     const booking1 = await Booking.create({
-      user_id: userNihal.id,
-      pnr_no: "PNR10001",
-      total_amount: class1Eco.fare,
-      status: "Confirmed",
+      booking_id: 1,
+      pnr_no: 'SL-ABC12', // Fake PNR
+      total_amount: 13500.0,
+      status: 'Confirmed',
+      user_id: 4, // Alice Johnson
     });
-    const p1 = await Passenger.create({
-      booking_id: booking1.booking_id,
-      name: "Nihal",
-      age: 25,
-      gender: "Male",
-    });
-    await Payment.create({
-      booking_id: booking1.booking_id,
-      transaction_id: "TXN10001",
-      payment_mode: "Credit Card",
-      amount: class1Eco.fare,
-      status: "Success",
-    });
-    await Ticket.create({
-      passenger_id: p1.passenger_id,
-      flight_id: flight1.id,
-      class_id: class1Eco.id,
-      seat_no: "10A",
-      travel_date: flight1.departureTime,
-      status: "Booked",
-    });
-    console.log("✅ Booking 1 (PNR10001) created for Nihal");
+    console.log('📒 Booking 1 created for Alice.');
 
-    // --- BOOKING 2 (User: Nihal, 2 Passengers) ---
-    console.log("...Seeding Booking 2 for Nihal");
-    const booking2 = await Booking.create({
-      user_id: userNihal.id,
-      pnr_no: "PNR10002",
-      total_amount: class2Eco.fare * 2,
-      status: "Confirmed",
-    });
-    // Passenger A
-    const p2_A = await Passenger.create({
-      booking_id: booking2.booking_id,
-      name: "Nihal",
-      age: 25,
-      gender: "Male",
-    });
-    await Ticket.create({
-      passenger_id: p2_A.passenger_id,
-      flight_id: flight2.id,
-      class_id: class2Eco.id,
-      seat_no: "12B",
-      travel_date: flight2.departureTime,
-      status: "Booked",
-    });
-    // Passenger B
-    const p2_B = await Passenger.create({
-      booking_id: booking2.booking_id,
-      name: "Jane Doe",
-      age: 28,
-      gender: "Female",
-    });
-    await Ticket.create({
-      passenger_id: p2_B.passenger_id,
-      flight_id: flight2.id,
-      class_id: class2Eco.id,
-      seat_no: "12C",
-      travel_date: flight2.departureTime,
-      status: "Booked",
-    });
-    // Payment for Booking 2
-    await Payment.create({
-      booking_id: booking2.booking_id,
-      transaction_id: "TXN10002",
-      payment_mode: "UPI",
-      amount: class2Eco.fare * 2,
-      status: "Success",
-    });
-    console.log("✅ Booking 2 (PNR10002) created for Nihal");
+    // b) Create the Passengers for this Booking
+    const [passenger1, passenger2] = await Passenger.bulkCreate([
+      {
+        passenger_id: 1,
+        name: 'Alice Johnson', // Name from her user profile
+        age: 30,
+        gender: 'Female',
+        booking_id: 1,
+      },
+      {
+        passenger_id: 2,
+        name: 'Bob Brown', // Her companion
+        age: 32,
+        gender: 'Male',
+        booking_id: 1,
+      },
+    ]);
+    console.log('🧍 Passengers for Booking 1 created.');
 
-    // --- BOOKING 3 (User: Admin, 1 Passenger) ---
-    console.log("...Seeding Booking 3 for Admin");
-    const booking3 = await Booking.create({
-      user_id: admin.id,
-      pnr_no: "PNR20001",
-      total_amount: class1Bus.fare,
-      status: "Confirmed",
-    });
-    const p3 = await Passenger.create({
-      booking_id: booking3.booking_id,
-      name: "Admin User",
-      age: 40,
-      gender: "Male",
-    });
-    await Payment.create({
-      booking_id: booking3.booking_id,
-      transaction_id: "TXN20001",
-      payment_mode: "Debit Card",
-      amount: class1Bus.fare,
-      status: "Success",
-    });
-    await Ticket.create({
-      passenger_id: p3.passenger_id,
-      flight_id: flight1.id,
-      class_id: class1Bus.id,
-      seat_no: "1A",
-      travel_date: flight1.departureTime,
-      status: "Booked",
-    });
-    console.log("✅ Booking 3 (PNR20001) created for Admin");
+    // c) Create the Tickets for these Passengers
+    await Ticket.bulkCreate([
+      // Alice's Ticket (Business Class)
+      {
+        ticket_id: 1,
+        seat_no: '2A',
+        travel_date: flight1Time, // Must match the flight's departure
+        status: 'Booked',
+        flight_id: 1, // Flight SL101
+        class_id: 2, // Business Class (id: 2, fare: 9000)
+        passenger_id: 1, // Alice (id: 1)
+      },
+      // Bob's Ticket (Economy Class)
+      {
+        ticket_id: 2,
+        seat_no: '14B',
+        travel_date: flight1Time, // Must match the flight's departure
+        status: 'Booked',
+        flight_id: 1, // Flight SL101
+        class_id: 1, // Economy Class (id: 1, fare: 4500)
+        passenger_id: 2, // Bob (id: 2)
+      },
+    ]);
+    console.log('🎟️ Tickets for Booking 1 created.');
 
-    // ===============================
-    // 🎉 DONE
-    // ===============================
-    console.log("✅ Seeding completed successfully");
-    process.exit(0);
+    // d) Create the Payment for this Booking
+    await Payment.create({
+      payment_id: 1,
+      booking_id: 1,
+      transaction_id: 'txn_123abc456def', // Fake transaction ID
+      payment_mode: 'Credit Card',
+      amount: 13500.0, // Must match booking total
+      status: 'Success',
+    });
+    console.log('💳 Payment for Booking 1 created.');
+
+    // -----------------------------------------------------------------
+    // 9. FINISH
+    // -----------------------------------------------------------------
+    console.log('✅ Database successfully seeded!');
   } catch (err) {
-    console.error("❌ Seeding error:", err);
-    process.exit(1);
+    console.error('❌ Error seeding database:', err);
+  } finally {
+    // Always close the connection
+    await sequelize.close();
+    console.log('Seeder finished and connection closed.');
   }
 };
 
-seed();
+// Run the seeder function
+seedDatabase();

@@ -1,25 +1,32 @@
 import express from "express";
-import { addFlight, getFlights, searchFlights, deleteFlight , getAvailableDates , assignPilotToFlight} from "../controllers/FlightController.js"; // <-- ADDED deleteFlight
+import {
+  addFlight,
+  getFlights,
+  searchFlights,
+  deleteFlight,
+  getAvailableDates,
+  assignPilotToFlight,
+  getSeatMap // <-- 1. ADD THIS IMPORT
+} from "../controllers/FlightController.js";
 import { protect, adminOnly } from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
 
-// ✅ Search route FIRST to avoid conflict with :id
+// --- Public Search Routes (must come first) ---
 router.get("/search", searchFlights);
+router.get("/available-dates", getAvailableDates);
 
-// ✅ Get all flights
-router.get("/", getFlights);
+// --- NEW SEAT MAP ROUTE (must come before /:id) ---
+// GET /api/flights/seat-map
+router.get("/seat-map", getSeatMap); // <-- 2. ADD THIS ROUTE
 
-// ✅ Add new flight (protected for admin)
-router.post("/", protect, adminOnly, addFlight);
+// --- Admin & General Routes ---
+router.get("/", getFlights); // Get all flights
+router.post("/", protect, adminOnly, addFlight); // Add new flight (Admin)
 
-// ✅ Admin deletes a flight
-router.delete("/:id", protect, adminOnly, deleteFlight);
-
-// Add this line in flightRoutes.js, preferably near the top
-router.get("/available-dates", getAvailableDates); // GET /api/flights/available-dates
-
-// PUT /api/flights/:flightId/assign-pilot
-router.put("/:flightId/assign-pilot", protect, adminOnly, assignPilotToFlight); 
+// --- Routes with Parameters (must come last) ---
+router.put("/:flightId/assign-pilot", protect, adminOnly, assignPilotToFlight); // Assign pilot (Admin)
+router.delete("/:id", protect, adminOnly, deleteFlight); // Delete flight (Admin)
 
 export default router;
+
